@@ -1,0 +1,688 @@
+<title>課堂同行</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a lesson shelf on the left, the live class log in the middle, the organised notes on the right; stacks to one column on phones. */
+:root{
+  --bg:#f3f6f4; --surface:#ffffff; --sunk:#e8eeea; --line:#d5ddd8;
+  --ink:#17211d; --muted:#5d6b64;
+  --accent:#1d6b52; --accent-ink:#ffffff; --accent-soft:#d9ece4;
+  --key:#b7791f; --key-soft:#fbefd6;
+  --ask:#2f62c4; --ask-soft:#dfe8fa;
+  --task:#c2453d; --task-soft:#f8e0de;
+  --rec:#d23a3a;
+  --f-display:"LXGW WenKai TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111815; --surface:#18211d; --sunk:#0d1311; --line:#2a3631;
+  --ink:#e4ece8; --muted:#94a39c;
+  --accent:#5cc49d; --accent-ink:#0b1712; --accent-soft:#1b3a2f;
+  --key:#e7b25a; --key-soft:#3a2f1a; --ask:#7ea3f0; --ask-soft:#1d2a45;
+  --task:#ef8a82; --task-soft:#45201d; --rec:#ff6464; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111815; --surface:#18211d; --sunk:#0d1311; --line:#2a3631;
+  --ink:#e4ece8; --muted:#94a39c;
+  --accent:#5cc49d; --accent-ink:#0b1712; --accent-soft:#1b3a2f;
+  --key:#e7b25a; --key-soft:#3a2f1a; --ask:#7ea3f0; --ask-soft:#1d2a45;
+  --task:#ef8a82; --task-soft:#45201d; --rec:#ff6464; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:100%}
+/* shelf */
+.shelf{background:var(--sunk);border-right:1px solid var(--line);padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.brand{font-family:var(--f-display);font-size:24px;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.brand svg{flex:none}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:500}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.course{display:flex;flex-direction:column;gap:2px}
+.course-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;padding:4px 2px}
+.course-head button{font-size:12px;letter-spacing:0;padding:2px 8px}
+.lesson-link{all:unset;cursor:pointer;display:flex;flex-direction:column;padding:8px 10px;border-radius:8px;min-width:0}
+.lesson-link:hover{background:var(--surface)}
+.lesson-link[aria-current="true"]{background:var(--surface);box-shadow:inset 3px 0 0 var(--accent)}
+.lesson-link b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lesson-link small{color:var(--muted);font-family:var(--f-mono);font-size:11.5px}
+.shelf-note{font-size:12.5px;color:var(--muted)}
+/* main */
+main{min-width:0;padding-block:20px 40px;padding-left:24px;padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+.meta{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.field{display:flex;flex-direction:column;gap:2px;min-width:0}
+.field label{font-size:11.5px;color:var(--muted);letter-spacing:.06em}
+.field input{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;min-width:0}
+.field.course-f input{width:12em}.field.title-f{flex:1 1 220px}.field.title-f input{width:100%;font-family:var(--f-display);font-size:19px;padding:3px 10px}
+.field.date-f input{font-family:var(--f-mono);font-size:13px;width:11em}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;min-width:0}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.panel-head h2{font-family:var(--f-display);font-size:19px;margin:0;font-weight:700}
+/* recorder */
+.recbar{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.rec{width:52px;height:52px;border-radius:50%;border:2px solid var(--rec);background:var(--surface);display:grid;place-items:center;flex:none}
+.rec i{width:20px;height:20px;border-radius:50%;background:var(--rec);transition:border-radius .2s,transform .2s}
+.rec[data-state="listening"] i{border-radius:4px;transform:scale(.85)}
+.rec[data-state="listening"]{animation:pulse 1.6s infinite}
+.rec[data-state="starting"],.rec[data-state="finishing"]{opacity:.6}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--rec) 45%,transparent)}70%{box-shadow:0 0 0 12px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.rec[data-state="listening"]{animation:none}}
+.rec-info{display:flex;flex-direction:column;min-width:0;flex:1}
+.rec-info b{font-weight:500}
+.rec-info span{font-size:13px;color:var(--muted)}
+.clock{font-family:var(--f-mono);font-size:20px;font-variant-numeric:tabular-nums;color:var(--muted)}
+select.lang{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:5px 8px;font-size:13px}
+/* log */
+.log{padding:10px 16px 8px;display:flex;flex-direction:column;gap:2px;max-height:56vh;overflow-y:auto;min-height:180px}
+.item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;padding:6px 6px;border-radius:6px;align-items:start}
+.item:hover{background:var(--sunk)}
+.item time{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);padding-top:3px;font-variant-numeric:tabular-nums}
+.item .txt{min-width:0;overflow-wrap:anywhere}
+.item.speech .txt{cursor:pointer}
+.item .del{opacity:0;border:0;background:none;color:var(--muted);padding:0 4px;font-size:16px;line-height:1}
+.item:hover .del,.item .del:focus-visible{opacity:1}
+.item[data-flag="key"] .txt{background:linear-gradient(transparent 55%,var(--key-soft) 55%)}
+.item[data-flag="question"] .txt{text-decoration:underline wavy var(--ask);text-underline-offset:4px}
+.item[data-flag="task"] .txt{color:var(--task)}
+.item.note .txt{border-left:3px solid var(--accent);padding-left:8px;font-weight:500}
+.item.note[data-flag="key"] .txt{border-color:var(--key)}
+.item.note[data-flag="question"] .txt{border-color:var(--ask)}
+.item.note[data-flag="task"] .txt{border-color:var(--task)}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:999px;margin-right:6px;vertical-align:1px;font-weight:500}
+.tag.key{background:var(--key-soft);color:var(--key)}.tag.question{background:var(--ask-soft);color:var(--ask)}.tag.task{background:var(--task-soft);color:var(--task)}.tag.note{background:var(--accent-soft);color:var(--accent)}
+.partial{color:var(--muted);font-style:italic;padding:4px 6px 4px 66px;overflow-wrap:anywhere}
+.empty{color:var(--muted);padding:24px 6px;text-align:center;font-size:14px}
+/* composer */
+.composer{border-top:1px solid var(--line);padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.composer textarea{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;resize:vertical;min-height:44px}
+.marks{display:flex;gap:6px;flex-wrap:wrap}
+.mark{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
+.mark::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.mark.key{color:var(--key)}.mark.question{color:var(--ask)}.mark.task{color:var(--task)}.mark.note{color:var(--accent)}
+.mark span{color:var(--ink)}
+.hint{font-size:12px;color:var(--muted)}
+/* summary */
+.sum{padding:16px;display:flex;flex-direction:column;gap:18px}
+.sum h3{font-family:var(--f-display);font-size:17px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.sum h3::before{content:"";width:6px;height:18px;border-radius:2px;background:var(--accent)}
+.sum h3.k::before{background:var(--key)}.sum h3.q::before{background:var(--ask)}.sum h3.t::before{background:var(--task)}
+.sum p{margin:0;max-width:65ch}
+.sum ul,.sum ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px}
+.terms{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0}
+.terms dt{font-weight:700}.terms dd{margin:0;color:var(--muted)}
+.review li details summary{cursor:pointer}
+.review li details p{color:var(--muted);margin-top:4px}
+.sum-empty{padding:22px 16px;color:var(--muted);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.sum-empty ol{margin:0;padding-left:1.2em}
+.status{font-size:13px;color:var(--muted)}
+.status.err{color:var(--task)}
+.stream{white-space:pre-wrap;font-family:var(--f-mono);font-size:12px;color:var(--muted);max-height:220px;overflow:auto;background:var(--sunk);border-radius:8px;padding:10px}
+.ask{border-top:1px solid var(--line);padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.ask form{display:flex;gap:8px}
+.ask input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:7px 10px}
+.answer{background:var(--accent-soft);border-radius:8px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:13.5px;z-index:20;max-width:calc(100% - 32px)}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px;background:var(--task-soft);padding:8px 12px;border-radius:8px}
+.welcome{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:28px;display:flex;flex-direction:column;gap:14px;max-width:720px}
+.welcome h1{font-family:var(--f-display);font-size:30px;margin:0;text-wrap:balance}
+.welcome p{margin:0;color:var(--muted);max-width:60ch}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0}
+.steps div{background:var(--sunk);border-radius:8px;padding:12px}
+.steps b{display:block;font-family:var(--f-display);font-size:16px}
+.steps span{font-size:13px;color:var(--muted)}
+.mobile-only{display:none}
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .shelf{border-right:0;border-bottom:1px solid var(--line);padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px}
+  .shelf[data-collapsed="true"] .shelf-body{display:none}
+  .mobile-only{display:inline-flex}
+  main{padding-left:max(16px,env(safe-area-inset-left,0px))}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .log{max-height:none}
+}
+</style>
+
+<div class="app">
+  <aside class="shelf" id="shelf" data-collapsed="true">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="3" y="4" width="20" height="18" rx="3" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M8 10h10M8 14h10M8 18h6" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg>課堂同行</div>
+      <button class="btn ghost mobile-only" id="shelfToggle" aria-expanded="false">我的課堂</button>
+    </div>
+    <div class="shelf-body" style="display:flex;flex-direction:column;gap:16px">
+      <button class="btn primary" id="newLesson">＋ 開始新的一堂課</button>
+      <div id="courses" style="display:flex;flex-direction:column;gap:14px"></div>
+      <p class="shelf-note" id="storeNote"></p>
+    </div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+const $ = (s, el = document) => el.querySelector(s);
+const h = (tag, attrs = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+  return el;
+};
+const rc = (el, ...k) => el.replaceChildren(...k.filter(x => x != null && x !== false));
+const FLAGS = { key: '重點', question: '不懂', task: '作業／考試', note: '筆記' };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const fmt = ms => { ms = Math.max(0, ms|0); const s = Math.floor(ms/1000), hh = Math.floor(s/3600), mm = Math.floor(s%3600/60), ss = s%60; return (hh ? hh + ':' + String(mm).padStart(2,'0') : String(mm).padStart(2,'0')) + ':' + String(ss).padStart(2,'0'); };
+const toast = msg => { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, 2600); };
+
+/* ---------- state ---------- */
+const S = {
+  lessons: new Map(), current: null, view: 'lesson', courseView: null,
+  dictation: null, sample: null, downloads: null, dictState: 'idle', partial: '',
+  lang: '', busy: false, status: '', statusErr: false, streamText: '',
+  answer: null, asking: false, confirmDelete: false, courseSummaries: {},
+};
+try { S.lang = localStorage.getItem('cc-lang') || ''; } catch {}
+
+/* ---------- storage (db, else this browser) ---------- */
+const store = {
+  kind: 'local', col: null, courseCol: null,
+  async init() {
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]).catch(() => [null, null]);
+    if (db && user) {
+      try {
+        const id = await user.id();
+        if (id) {
+          this.kind = 'db';
+          this.col = db.collection('data/users/' + id + '/lessons');
+          this.courseCol = db.collection('data/users/' + id + '/courses');
+        }
+      } catch {}
+    }
+    $('#storeNote').textContent = this.kind === 'db'
+      ? '紀錄存在你的帳號裡，只有你看得到，換裝置也找得回來。'
+      : '目前存在這個瀏覽器裡。登入 claude.ai 開啟可以跨裝置保存。';
+    if (this.kind === 'db') {
+      const timer = setTimeout(() => { if (!loaded) { loaded = true; render(); } }, 10000);
+      let loaded = false, rendered = false;
+      this.col.onSnapshot(snap => {
+        clearTimeout(timer); loaded = true;
+        const seen = new Set(); let changed = !snap.docs.length && S.lessons.size > 0;
+        for (const d of snap.docs) {
+          seen.add(d.id);
+          const local = S.lessons.get(d.id), remote = d.data();
+          if (local && (saver.isBusy(d.id) || (local.updatedAt || 0) >= (remote.updatedAt || 0))) continue;
+          S.lessons.set(d.id, { ...remote, id: d.id }); changed = true;
+        }
+        for (const id of [...S.lessons.keys()]) if (!seen.has(id) && !saver.isBusy(id)) { S.lessons.delete(id); changed = true; if (S.current === id) S.current = null; }
+        if (changed || !rendered) { rendered = true; render(); }
+      }, err => { clearTimeout(timer); console.warn(err); this.fallback(); });
+      this.courseCol.onSnapshot(snap => {
+        for (const d of snap.docs) S.courseSummaries[d.id] = d.data();
+        if (S.view === 'course') render();
+      }, () => {});
+    } else this.fallback();
+  },
+  fallback() {
+    this.kind = 'local';
+    try {
+      const raw = JSON.parse(localStorage.getItem('cc-lessons') || '[]');
+      for (const l of raw) S.lessons.set(l.id, l);
+      S.courseSummaries = JSON.parse(localStorage.getItem('cc-courses') || '{}');
+    } catch {}
+    render();
+  },
+  async put(lesson) {
+    if (this.kind === 'db') { const { id, ...data } = lesson; await this.col.doc(id).set(data); }
+    else { try { localStorage.setItem('cc-lessons', JSON.stringify([...S.lessons.values()])); } catch {} }
+  },
+  async remove(id) {
+    if (this.kind === 'db') await this.col.doc(id).delete();
+    else { try { localStorage.setItem('cc-lessons', JSON.stringify([...S.lessons.values()])); } catch {} }
+  },
+  async putCourse(key, data) {
+    S.courseSummaries[key] = data;
+    if (this.kind === 'db') await this.courseCol.doc(key).set(data);
+    else { try { localStorage.setItem('cc-courses', JSON.stringify(S.courseSummaries)); } catch {} }
+  },
+};
+
+/* one write at a time per lesson, coalesced */
+const saver = {
+  timers: {}, writing: {}, dirty: {},
+  isBusy(id) { return !!(this.timers[id] || this.writing[id] || this.dirty[id]); },
+  soon(id, delay = 3000) { clearTimeout(this.timers[id]); this.timers[id] = setTimeout(() => { delete this.timers[id]; this.flush(id); }, delay); },
+  async flush(id) {
+    clearTimeout(this.timers[id]); delete this.timers[id];
+    if (this.writing[id]) { this.dirty[id] = true; return; }
+    const l = S.lessons.get(id); if (!l) return;
+    this.writing[id] = true;
+    try { l.updatedAt = Date.now(); await store.put(l); }
+    catch (e) { toast(e?.code === 'quota_exceeded' ? '儲存空間滿了，刪掉幾堂舊課再試。' : '這次沒存成功，稍後會再試。'); this.dirty[id] = true; }
+    finally {
+      delete this.writing[id];
+      if (this.dirty[id]) { delete this.dirty[id]; this.soon(id, 1500); }
+    }
+  },
+};
+
+const cur = () => S.lessons.get(S.current);
+function touch(delay) { if (S.current) saver.soon(S.current, delay); }
+
+/* ---------- lessons ---------- */
+function newLesson(preset = {}) {
+  const last = [...S.lessons.values()].sort((a,b) => b.startedAt - a.startedAt)[0];
+  const l = { id: uid(), course: preset.course ?? (last?.course || ''), title: preset.title ?? '', date: today(), startedAt: Date.now(), durationMs: 0, items: [], summary: null, ...preset };
+  S.lessons.set(l.id, l); S.current = l.id; S.view = 'lesson'; S.answer = null; S.confirmDelete = false;
+  saver.flush(l.id); render();
+  setTimeout(() => $('#f-title')?.focus(), 0);
+  return l;
+}
+function addSpeech(text) {
+  const l = cur(); if (!l || !text) return;
+  const last = l.items[l.items.length - 1];
+  const t = l.durationMs + (S.recStart ? Date.now() - S.recStart : 0);
+  if (last && last.kind === 'speech' && !last.flag && t - last.t < 25000 && last.text.length < 260) last.text += text;
+  else l.items.push({ id: uid(), kind: 'speech', t, text: text.replace(/^\s+/, '') });
+  touch(4000); renderLog();
+}
+function mark(flag) {
+  const l = cur(); if (!l) return;
+  const ta = $('#note'); const text = ta.value.trim();
+  const t = l.durationMs + (S.recStart ? Date.now() - S.recStart : 0);
+  if (text) {
+    l.items.push({ id: uid(), kind: 'note', t, text, flag: flag === 'note' ? undefined : flag });
+    ta.value = '';
+  } else if (flag !== 'note') {
+    const lastSpeech = [...l.items].reverse().find(i => i.kind === 'speech');
+    if (lastSpeech) { lastSpeech.flag = flag; toast('已把剛剛那段標成「' + FLAGS[flag] + '」'); }
+    else { l.items.push({ id: uid(), kind: 'note', t, text: '（' + FLAGS[flag] + '標記）', flag }); }
+  } else { ta.focus(); return; }
+  touch(1500); renderLog(true);
+}
+function cycleFlag(item) {
+  const order = [undefined, 'key', 'question', 'task'];
+  item.flag = order[(order.indexOf(item.flag) + 1) % order.length];
+  touch(1500); renderLog();
+}
+
+/* ---------- dictation ---------- */
+let wakeLock = null;
+async function holdScreen(on) {
+  try {
+    if (on && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => wakeLock = null); }
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch {}
+}
+const END_MSG = {
+  hidden: '畫面切走了，錄音已暫停。回來後按一下紅色按鈕繼續。',
+  time_limit: '連續錄了 60 分鐘，系統自動停止。按一下紅色按鈕繼續錄。',
+  not_granted: '沒有麥克風權限。可以從這個頁面的「權限」選單打開，或直接打字記錄。',
+  dismissed: '還沒允許使用麥克風，再按一次就會詢問。',
+  unavailable: '這個語言或帳號目前不能語音轉文字，試試把語言改成「自動」，或改用打字。',
+  rate_limited: '麥克風正在被其他地方使用，稍等一下再試。',
+  upstream_error: '麥克風或語音服務出錯了，再按一次試試。',
+};
+function toggleRec() {
+  const d = S.dictation; if (!d) return;
+  if (!cur()) newLesson();
+  if (d.active()) { d.stop().catch(() => {}); return; }
+  const p = S.lang ? d.start({ language: S.lang }) : d.start();
+  p.catch(e => { if (e?.code && e.code !== 'stopped') { S.status = END_MSG[e.code] || END_MSG.upstream_error; S.statusErr = true; renderRecbar(); } });
+}
+function wireDictation(d) {
+  d.onFinal(({ text }) => { S.partial = ''; addSpeech(text); });
+  d.onPartial(({ text }) => { S.partial = text; const p = $('#partial'); if (p) { p.textContent = text; p.hidden = !text; scrollLog(); } });
+  d.onState(({ state, reason }) => {
+    const l = cur();
+    if (state === 'listening' && !S.recStart) { S.recStart = Date.now(); S.recLesson = S.current; S.status = ''; S.statusErr = false; holdScreen(true); }
+    if (state === 'idle') {
+      if (S.recStart) { const rl = S.lessons.get(S.recLesson); if (rl) { rl.durationMs += Date.now() - S.recStart; saver.flush(rl.id); } }
+      S.recStart = null; S.partial = ''; holdScreen(false);
+      if (reason && reason !== 'stopped' && reason !== 'viewer_stopped') { S.status = END_MSG[reason] || END_MSG.upstream_error; S.statusErr = true; }
+    }
+    S.dictState = state; renderRecbar();
+    const p = $('#partial'); if (p && state === 'idle') p.hidden = true;
+  });
+}
+setInterval(() => { const c = $('#clock'); const l = cur(); if (c && l) c.textContent = fmt(l.durationMs + (S.recStart && S.recLesson === l.id ? Date.now() - S.recStart : 0)); }, 500);
+
+/* ---------- Claude ---------- */
+function transcriptText(l, budget) {
+  let s = l.items.map(i => '[' + fmt(i.t) + ']' + (i.kind === 'note' ? '（我的筆記）' : '') + (i.flag ? '（' + FLAGS[i.flag] + '）' : '') + ' ' + i.text).join('\n');
+  const enc = new TextEncoder();
+  if (enc.encode(s).length > budget) {
+    // keep the start and end, plus every flagged line, when it is too long
+    const flagged = l.items.filter(i => i.flag || i.kind === 'note').map(i => '[' + fmt(i.t) + '] ' + i.text).join('\n');
+    let lines = s.split('\n');
+    while (lines.length > 4 && enc.encode(lines.join('\n') + flagged).length > budget) lines.splice(Math.floor(lines.length / 2), Math.ceil(lines.length / 10));
+    s = lines.join('\n') + '\n\n（逐字稿太長，中間已省略部分，以下為所有標記處）\n' + flagged;
+  }
+  return s;
+}
+async function budget() { try { const lim = await S.sample.limits(); return Math.max(20000, (lim.maxPromptBytes || 200000) - 8000); } catch { return 180000; } }
+
+async function summarise() {
+  const l = cur(); if (!l || !S.sample || S.busy) return;
+  if (!l.items.length) { S.status = '還沒有任何紀錄，先錄音或打一些筆記。'; S.statusErr = true; renderSummary(); return; }
+  S.busy = true; S.status = 'Claude 正在整理這堂課…'; S.statusErr = false; S.streamText = ''; renderSummary();
+  const prompt = `你是一位細心的助教，幫學生把一堂課的紀錄整理成複習筆記。請用繁體中文（台灣用語）回答；專有名詞若原文是英文，保留英文並附中文。
+紀錄是語音自動轉寫，可能有錯字或同音字，請依上下文修正理解，但不要編造課堂上沒有提到的內容。
+學生標記「重點」的段落要優先收進重點；標記「不懂」的要放進待釐清問題，並盡量根據課堂內容給一個簡短解釋；標記「作業／考試」的要放進待辦。
+
+課程：${l.course || '（未填）'}
+這堂課：${l.title || '（未填）'}
+日期：${l.date}
+
+--- 課堂紀錄（[時間] 內容）---
+${transcriptText(l, await budget())}
+--- 紀錄結束 ---
+
+只回覆一個 JSON 物件，格式如下：
+{"title":"這堂課的主題（10–20 字）","overview":"3–5 句的整體摘要","keyPoints":["重點，一句一點，6–12 點"],"terms":[{"term":"名詞","definition":"一句解釋"}],"questions":[{"q":"學生不懂或課堂留下的疑問","hint":"根據課堂內容的簡短解釋，沒有線索就寫空字串"}],"tasks":[{"text":"作業、考試、要準備的東西","due":"期限，沒提到就空字串"}],"review":[{"q":"一題複習問題","a":"參考答案"}]}
+沒有內容的欄位給空陣列。review 出 3–5 題。`;
+  try {
+    const out = await S.sample.json(prompt, { modelTier: 'default', cache: false, onText: ({ text }) => { S.streamText = text; const st = $('#stream'); if (st) { st.textContent = text; st.scrollTop = st.scrollHeight; } } });
+    if (!out || typeof out !== 'object') throw { code: 'invalid_json' };
+    l.summary = { ...out, at: Date.now() };
+    if (!l.title && out.title) l.title = String(out.title);
+    S.status = ''; saver.flush(l.id);
+  } catch (e) {
+    S.statusErr = true;
+    S.status = e?.code === 'not_granted' ? '你沒有允許這個頁面使用 Claude，可以從頁面的「權限」選單打開。'
+      : e?.code === 'rate_limited' ? '現在使用量有點多，過一會兒再按一次。'
+      : e?.code === 'invalid_json' ? '整理結果格式不完整，再按一次「整理筆記」。'
+      : '整理失敗了：' + (e?.message || '請再試一次。');
+  } finally { S.busy = false; S.streamText = ''; render(); }
+}
+
+async function askLesson(q) {
+  const l = cur(); if (!l || !S.sample || !q || S.asking) return;
+  S.asking = true; S.answer = { q, a: '' }; renderAsk();
+  const prompt = `以下是一堂課的紀錄（語音轉寫，可能有錯字）。請只根據紀錄回答學生的問題，用繁體中文，簡潔清楚；紀錄中沒有提到就直說，並給一般性的說明時要註明「課堂上沒講到」。
+課程：${l.course}｜${l.title}｜${l.date}
+---
+${transcriptText(l, (await budget()) - 4000)}
+---
+學生的問題：${q}`;
+  try {
+    const r = await S.sample(prompt, { cache: false, onText: ({ text }) => { S.answer.a = text; const a = $('#answer'); if (a) a.textContent = text; } });
+    S.answer.a = r.text + (r.truncated ? '\n（回答被截斷了，試著問得更具體一點）' : '');
+  } catch (e) { S.answer.a = e?.code === 'not_granted' ? '沒有允許使用 Claude。' : '這次沒有拿到回答，請再試一次。'; }
+  finally { S.asking = false; renderAsk(); }
+}
+
+const courseKey = name => { let x = 0; for (const c of name) x = (x * 31 + c.codePointAt(0)) >>> 0; return 'c' + x.toString(36) + '-' + name.length; };
+async function summariseCourse(name) {
+  if (!S.sample || S.busy) return;
+  const lessons = [...S.lessons.values()].filter(l => (l.course || '未分類') === name).sort((a,b) => a.date.localeCompare(b.date) || a.startedAt - b.startedAt);
+  S.busy = true; S.status = 'Claude 正在統整「' + name + '」全部 ' + lessons.length + ' 堂課…'; S.statusErr = false; render();
+  const per = Math.floor((await budget()) / Math.max(1, lessons.length));
+  const body = lessons.map(l => {
+    const s = l.summary;
+    const head = `## ${l.date} ${l.title || ''}`;
+    if (s) return head + '\n摘要：' + s.overview + '\n重點：\n- ' + (s.keyPoints || []).join('\n- ') + '\n待辦：' + (s.tasks || []).map(t => t.text + (t.due ? '（' + t.due + '）' : '')).join('；') + '\n疑問：' + (s.questions || []).map(q => q.q).join('；');
+    return head + '\n（尚未整理，以下為原始紀錄）\n' + transcriptText(l, Math.min(per, 40000));
+  }).join('\n\n');
+  const prompt = `你是助教，幫學生把整門課到目前為止的內容統整成期中／期末複習講義。用繁體中文（台灣用語）。不要編造紀錄中沒有的內容。
+課程：${name}
+${body}
+
+只回覆 JSON：{"overview":"這門課到目前的脈絡，4–6 句","themes":[{"name":"主題","points":["要點"],"lessons":"出現在哪幾堂（日期）"}],"tasks":[{"text":"還沒完成的作業或考試","due":"期限或空字串"}],"open":["仍未釐清的問題"],"review":[{"q":"綜合複習題","a":"參考答案"}]}`;
+  try {
+    const out = await S.sample.json(prompt, { modelTier: 'default', cache: false });
+    await store.putCourse(courseKey(name), { name, ...out, at: Date.now(), count: lessons.length });
+    S.status = '';
+  } catch (e) { S.statusErr = true; S.status = e?.code === 'rate_limited' ? '現在使用量有點多，稍後再試。' : '統整失敗了，請再試一次。'; }
+  finally { S.busy = false; render(); }
+}
+
+/* ---------- export ---------- */
+function lessonMarkdown(l) {
+  const s = l.summary; const out = [`# ${l.course ? l.course + '｜' : ''}${l.title || '未命名課堂'}`, `日期：${l.date}　錄音長度：${fmt(l.durationMs)}`, ''];
+  if (s) {
+    out.push('## 摘要', s.overview || '', '', '## 重點', ...(s.keyPoints || []).map(x => '- ' + x), '');
+    if (s.terms?.length) out.push('## 名詞', ...s.terms.map(t => `- **${t.term}**：${t.definition}`), '');
+    if (s.questions?.length) out.push('## 待釐清', ...s.questions.map(q => '- ' + q.q + (q.hint ? `\n  - ${q.hint}` : '')), '');
+    if (s.tasks?.length) out.push('## 作業／考試', ...s.tasks.map(t => '- [ ] ' + t.text + (t.due ? `（${t.due}）` : '')), '');
+    if (s.review?.length) out.push('## 複習題', ...s.review.map((r, i) => `${i + 1}. ${r.q}\n   - 答：${r.a}`), '');
+  }
+  out.push('## 課堂紀錄', ...l.items.map(i => `- \`${fmt(i.t)}\` ${i.flag ? '【' + FLAGS[i.flag] + '】' : ''}${i.kind === 'note' ? '（筆記）' : ''}${i.text}`));
+  return out.join('\n');
+}
+async function exportLesson() {
+  const l = cur(); if (!l) return;
+  const md = lessonMarkdown(l);
+  const name = `${l.date} ${l.course || ''} ${l.title || '課堂筆記'}`.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.md';
+  if (S.downloads) { try { await S.downloads.save({ filename: name, data: md }); toast('已下載筆記'); return; } catch (e) { if (e?.code === 'cancelled' || e?.code === 'declined') return; } }
+  copyText(md);
+}
+function copyText(text) {
+  navigator.clipboard?.writeText(text).then(() => toast('已複製到剪貼簿'), () => toast('沒辦法複製，請手動選取文字'));
+}
+
+/* ---------- sample lesson ---------- */
+function loadExample() {
+  const lines = [
+    [12000, '好，各位同學我們今天要講的是需求與供給的均衡，這是整個個體經濟學最核心的觀念。'],
+    [48000, '首先需求曲線是往右下傾斜的，意思是價格上升的時候需求量會下降，這叫做需求法則。', 'key'],
+    [95000, '要注意喔，需求量的變動跟需求的變動是不一樣的。價格改變是沿著曲線移動，其他因素改變才是整條曲線移動。', 'key'],
+    [151000, '其他因素包括所得、相關商品的價格、偏好、預期，還有消費者人數。'],
+    [214000, '那如果是劣等財，所得增加反而需求會減少，像是泡麵就是常見的例子。', 'question'],
+    [280000, '供給曲線則是往右上傾斜，兩條線交叉的地方就是均衡價格跟均衡數量。'],
+    [352000, '如果價格高於均衡就會有超額供給，價格會被往下壓，反過來就是超額需求。'],
+    [431000, '下禮拜三要交第三章習題 1 到 8 題，然後期中考範圍到第四章。', 'task'],
+  ];
+  const l = newLesson({ course: '經濟學原理（範例）', title: '供需與市場均衡', durationMs: 452000 });
+  l.items = lines.map(([t, text, flag]) => ({ id: uid(), kind: 'speech', t, text, flag }));
+  l.items.splice(5, 0, { id: uid(), kind: 'note', t: 230000, text: '劣等財 vs 季芬財差在哪？回去查課本', flag: 'question' });
+  saver.flush(l.id); render();
+}
+
+/* ---------- render ---------- */
+function renderShelf() {
+  const box = $('#courses'); rc(box);
+  const groups = new Map();
+  for (const l of [...S.lessons.values()].sort((a,b) => (b.date || '').localeCompare(a.date || '') || b.startedAt - a.startedAt)) {
+    const k = l.course || '未分類'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(l);
+  }
+  if (!groups.size) { box.append(h('p', { class: 'shelf-note' }, '還沒有課堂紀錄。')); return; }
+  for (const [name, ls] of groups) {
+    box.append(h('div', { class: 'course' },
+      h('div', { class: 'course-head' }, h('span', {}, name + '・' + ls.length + ' 堂'),
+        h('button', { class: 'btn ghost', onclick: () => { S.view = 'course'; S.courseView = name; S.current = null; collapseShelf(); render(); } }, '總複習')),
+      ls.map(l => h('button', { class: 'lesson-link', 'aria-current': String(S.view === 'lesson' && l.id === S.current), onclick: () => { S.current = l.id; S.view = 'lesson'; S.answer = null; S.confirmDelete = false; S.status = ''; collapseShelf(); render(); } },
+        h('b', {}, l.title || '未命名課堂'), h('small', {}, l.date + '・' + fmt(l.durationMs) + (l.summary ? '・已整理' : ''))))
+    ));
+  }
+}
+function collapseShelf() { const s = $('#shelf'); s.dataset.collapsed = 'true'; $('#shelfToggle').setAttribute('aria-expanded', 'false'); }
+
+function renderWelcome() {
+  const main = $('#main');
+  rc(main, h('section', { class: 'welcome' },
+    h('h1', {}, '上課時開著它，下課就有整理好的筆記'),
+    h('p', {}, '按下錄音，老師說的話會即時變成文字。聽到重點、聽不懂、要交作業的時候按一下標記。下課後請 Claude 整理成摘要、名詞解釋、待辦和複習題，也能把整門課統整成考前講義。'),
+    h('div', { class: 'steps' },
+      h('div', {}, h('b', {}, '上課中'), h('span', {}, '錄音轉文字，隨手打筆記')),
+      h('div', {}, h('b', {}, '標記'), h('span', {}, '重點、不懂、作業／考試')),
+      h('div', {}, h('b', {}, '下課後'), h('span', {}, '一鍵整理，還能問這堂課'))),
+    h('div', { class: 'toolbar' },
+      h('button', { class: 'btn primary', onclick: () => newLesson() }, '開始新的一堂課'),
+      h('button', { class: 'btn', onclick: loadExample }, '看一堂範例課')),
+    !S.dictation ? h('p', { class: 'hint' }, '這個畫面不支援語音轉文字（例如 Safari 或手機 App），一樣可以打字記錄。建議用電腦上的 Chrome 或 Claude 桌面版開啟。') : null
+  ));
+}
+
+function renderLesson() {
+  const l = cur(); const main = $('#main');
+  const meta = h('div', { class: 'meta' },
+    h('div', { class: 'field course-f' }, h('label', { for: 'f-course' }, '科目'), h('input', { id: 'f-course', value: l.course, placeholder: '例如：微積分', list: 'courseList', oninput: e => { l.course = e.target.value; touch(); }, onchange: renderShelf })),
+    h('div', { class: 'field title-f' }, h('label', { for: 'f-title' }, '這堂課'), h('input', { id: 'f-title', value: l.title, placeholder: '第幾週／主題（整理時會自動補上）', oninput: e => { l.title = e.target.value; touch(); }, onchange: renderShelf })),
+    h('div', { class: 'field date-f' }, h('label', { for: 'f-date' }, '日期'), h('input', { id: 'f-date', type: 'date', value: l.date, onchange: e => { l.date = e.target.value; touch(500); renderShelf(); } })),
+    h('datalist', { id: 'courseList' }, [...new Set([...S.lessons.values()].map(x => x.course).filter(Boolean))].map(c => h('option', { value: c })))
+  );
+  const logPanel = h('section', { class: 'panel' },
+    h('div', { class: 'panel-head' }, h('h2', {}, '課堂紀錄'), h('span', { class: 'hint' }, '點一段文字可以切換標記')),
+    h('div', { class: 'recbar', id: 'recbar' }),
+    h('div', { class: 'log', id: 'log', 'aria-live': 'polite' }),
+    h('div', { class: 'composer' },
+      h('textarea', { id: 'note', rows: 2, placeholder: '打字記筆記，或直接按下面的標記把剛剛那段標起來', onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); mark('note'); } } }),
+      h('div', { class: 'marks' },
+        h('button', { class: 'mark note', onclick: () => mark('note') }, h('span', {}, '記下')),
+        h('button', { class: 'mark key', onclick: () => mark('key') }, h('span', {}, '重點')),
+        h('button', { class: 'mark question', onclick: () => mark('question') }, h('span', {}, '不懂')),
+        h('button', { class: 'mark task', onclick: () => mark('task') }, h('span', {}, '作業／考試'))),
+      h('span', { class: 'hint' }, '框裡有字：存成一則筆記並套用標記。框裡沒字：標記最後一段轉寫文字。')
+    )
+  );
+  const sumPanel = h('section', { class: 'panel' },
+    h('div', { class: 'panel-head' }, h('h2', {}, '整理好的筆記'),
+      h('div', { class: 'toolbar' },
+        h('button', { class: 'btn primary', id: 'sumBtn', onclick: summarise, disabled: !S.sample || S.busy }, l.summary ? '重新整理' : '整理筆記'),
+        h('button', { class: 'btn', onclick: exportLesson }, S.downloads ? '下載' : '複製'))),
+    h('div', { id: 'sum' }),
+    h('div', { class: 'ask', id: 'ask' }),
+    h('div', { style: 'padding:0 16px 14px' }, S.confirmDelete
+      ? h('div', { class: 'confirm' }, '確定刪除這堂課的所有紀錄？刪了就找不回來。',
+          h('button', { class: 'btn', onclick: async () => { const id = l.id; if (S.dictation?.active()) await S.dictation.stop().catch(() => {}); S.lessons.delete(id); S.current = null; S.confirmDelete = false; render(); try { await store.remove(id); } catch { toast('刪除失敗，請再試一次'); } } }, '刪除'),
+          h('button', { class: 'btn ghost', onclick: () => { S.confirmDelete = false; render(); } }, '取消'))
+      : h('button', { class: 'btn ghost', onclick: () => { S.confirmDelete = true; render(); } }, '刪除這堂課'))
+  );
+  rc(main, meta, h('div', { class: 'cols' }, logPanel, sumPanel));
+  renderRecbar(); renderLog(); renderSummary(); renderAsk();
+}
+
+function renderRecbar() {
+  const bar = $('#recbar'); if (!bar) return;
+  const l = cur(); const st = S.dictState; const recHere = !S.recLesson || S.recLesson === S.current || st === 'idle';
+  if (!S.dictation) {
+    rc(bar, h('div', { class: 'rec-info' }, h('b', {}, '這裡不能語音轉文字'), h('span', {}, '請用電腦上的 Chrome 或 Claude 桌面版開啟；現在可以先打字記錄。')));
+    return;
+  }
+  const label = { idle: '開始錄音', starting: '準備中…', listening: '錄音中，按一下暫停', finishing: '收尾中…' }[st];
+  rc(bar, 
+    h('button', { class: 'rec', 'data-state': st, 'aria-label': label, onclick: toggleRec, disabled: !recHere }, h('i')),
+    h('div', { class: 'rec-info' },
+      h('b', {}, !recHere ? '另一堂課正在錄音' : label),
+      h('span', { class: S.statusErr ? 'status err' : 'status' }, S.status || (st === 'listening' ? '把手機或電腦放在聽得到老師的地方，螢幕會保持亮著。' : '老師說的話會即時變成文字。'))),
+    h('select', { class: 'lang', id: 'lang', 'aria-label': '辨識語言', disabled: st !== 'idle', onchange: e => { S.lang = e.target.value; try { localStorage.setItem('cc-lang', S.lang); } catch {} } },
+      [['', '自動'], ['zh', '中文'], ['en', 'English'], ['ja', '日本語']].map(([v, t]) => h('option', { value: v, selected: S.lang === v }, t))),
+    h('span', { class: 'clock', id: 'clock' }, fmt(l.durationMs + (S.recStart && S.recLesson === l.id ? Date.now() - S.recStart : 0)))
+  );
+}
+
+let stickBottom = true;
+function scrollLog() { const log = $('#log'); if (log && stickBottom) log.scrollTop = log.scrollHeight; }
+function renderLog(forceBottom) {
+  const log = $('#log'); const l = cur(); if (!log || !l) return;
+  stickBottom = forceBottom || log.scrollHeight - log.scrollTop - log.clientHeight < 60;
+  rc(log);
+  if (!l.items.length) log.append(h('div', { class: 'empty' }, S.dictation ? '按紅色按鈕開始錄音，或在下面打字記筆記。' : '在下面打字記下老師講的內容。'));
+  for (const it of [...l.items].sort((a,b) => a.t - b.t)) {
+    log.append(h('div', { class: 'item ' + it.kind, 'data-flag': it.flag || '' },
+      h('time', {}, fmt(it.t)),
+      h('div', { class: 'txt', title: it.kind === 'speech' ? '點一下切換標記' : null, onclick: it.kind === 'speech' ? () => cycleFlag(it) : null },
+        it.flag ? h('span', { class: 'tag ' + it.flag }, FLAGS[it.flag]) : (it.kind === 'note' ? h('span', { class: 'tag note' }, '筆記') : null), it.text),
+      h('button', { class: 'del', 'aria-label': '刪除這段', onclick: () => { l.items = l.items.filter(x => x !== it); touch(1500); renderLog(); } }, '×')));
+  }
+  log.append(h('div', { class: 'partial', id: 'partial', hidden: !S.partial || S.recLesson !== S.current }, S.partial));
+  scrollLog();
+}
+
+function list(arr, fn, tag = 'ul', cls) { return h(tag, { class: cls }, (arr || []).map(x => h('li', {}, fn(x)))); }
+function renderSummary() {
+  const box = $('#sum'); const l = cur(); if (!box || !l) return;
+  const btn = $('#sumBtn'); if (btn) btn.disabled = !S.sample || S.busy;
+  const status = S.status && (S.busy || S.statusErr) ? h('p', { class: 'status' + (S.statusErr ? ' err' : ''), style: 'padding:12px 16px 0;margin:0' }, S.status) : null;
+  if (S.busy) { rc(box, status, h('div', { style: 'padding:12px 16px' }, h('pre', { class: 'stream', id: 'stream' }, S.streamText || '思考中…'))); return; }
+  const s = l.summary;
+  if (!s) {
+    rc(box, status, h('div', { class: 'sum-empty' },
+      h('span', {}, '下課後按「整理筆記」，Claude 會讀完整堂紀錄，幫你做出：'),
+      h('ol', {}, h('li', {}, '摘要和重點條列'), h('li', {}, '名詞解釋'), h('li', {}, '你標「不懂」的地方附上說明'), h('li', {}, '作業和考試待辦'), h('li', {}, '複習題和參考答案')),
+      !S.sample ? h('span', { class: 'status err' }, '這個畫面不能呼叫 Claude；請登入 claude.ai 後開啟。') : null));
+    return;
+  }
+  const sec = (title, cls, body, show = true) => show ? h('section', {}, h('h3', { class: cls }, title), body) : null;
+  rc(box, status, h('div', { class: 'sum' },
+    sec('摘要', '', h('p', {}, s.overview || '')),
+    sec('重點', 'k', list(s.keyPoints, x => String(x)), s.keyPoints?.length),
+    sec('名詞', '', h('dl', { class: 'terms' }, (s.terms || []).flatMap(t => [h('dt', {}, t.term), h('dd', {}, t.definition)])), s.terms?.length),
+    sec('待釐清', 'q', list(s.questions, q => [h('b', {}, q.q), q.hint ? h('div', { class: 'hint', style: 'font-size:13.5px' }, q.hint) : null]), s.questions?.length),
+    sec('作業／考試', 't', list(s.tasks, t => [t.text, t.due ? h('span', { class: 'tag task', style: 'margin-left:6px' }, t.due) : null]), s.tasks?.length),
+    sec('複習題', '', list(s.review, r => h('details', {}, h('summary', {}, r.q), h('p', {}, r.a)), 'ol', 'review'), s.review?.length),
+    h('span', { class: 'hint' }, '整理於 ' + new Date(s.at).toLocaleString('zh-TW', { hour12: false }) + '。之後有新紀錄可以按「重新整理」。')
+  ));
+}
+
+function renderAsk() {
+  const box = $('#ask'); const l = cur(); if (!box || !l) return;
+  if (!S.sample || !l.items.length) { box.hidden = true; return; }
+  box.hidden = false;
+  rc(box, 
+    h('form', { onsubmit: e => { e.preventDefault(); const v = $('#askq').value.trim(); if (v) askLesson(v); } },
+      h('input', { id: 'askq', placeholder: '問問這堂課，例如：老師怎麼舉例說明劣等財？', value: S.answer?.q || '', 'aria-label': '問這堂課的問題' }),
+      h('button', { class: 'btn', disabled: S.asking }, S.asking ? '回答中…' : '問')),
+    S.answer ? h('div', { class: 'answer', id: 'answer' }, S.answer.a || '…') : null);
+}
+
+function renderCourse() {
+  const name = S.courseView; const main = $('#main');
+  const lessons = [...S.lessons.values()].filter(l => (l.course || '未分類') === name);
+  const cs = S.courseSummaries[courseKey(name)];
+  const status = S.status ? h('p', { class: 'status' + (S.statusErr ? ' err' : '') }, S.status) : null;
+  const body = cs ? h('div', { class: 'sum' },
+      h('section', {}, h('h3', {}, '這門課的脈絡'), h('p', {}, cs.overview || '')),
+      ...(cs.themes || []).map(t => h('section', {}, h('h3', { class: 'k' }, t.name), list(t.points, x => String(x)), t.lessons ? h('p', { class: 'hint' }, '出現在：' + t.lessons) : null)),
+      cs.tasks?.length ? h('section', {}, h('h3', { class: 't' }, '作業／考試'), list(cs.tasks, t => [t.text, t.due ? h('span', { class: 'tag task', style: 'margin-left:6px' }, t.due) : null])) : null,
+      cs.open?.length ? h('section', {}, h('h3', { class: 'q' }, '還沒釐清'), list(cs.open, x => String(x))) : null,
+      cs.review?.length ? h('section', {}, h('h3', {}, '綜合複習題'), list(cs.review, r => h('details', {}, h('summary', {}, r.q), h('p', {}, r.a)), 'ol', 'review')) : null,
+      h('span', { class: 'hint' }, '根據 ' + cs.count + ' 堂課統整於 ' + new Date(cs.at).toLocaleString('zh-TW', { hour12: false })))
+    : h('div', { class: 'sum-empty' }, '把「' + name + '」的 ' + lessons.length + ' 堂課整合成一份考前講義：主題脈絡、各主題要點、未完成的作業、還沒弄懂的問題和綜合複習題。已經「整理筆記」過的課會更準。');
+  rc(main, h('section', { class: 'panel', style: 'max-width:860px' },
+    h('div', { class: 'panel-head' }, h('h2', {}, name + '・總複習'),
+      h('button', { class: 'btn primary', disabled: !S.sample || S.busy, onclick: () => summariseCourse(name) }, S.busy ? '統整中…' : cs ? '重新統整' : '統整這門課')),
+    status ? h('div', { style: 'padding:12px 16px 0' }, status) : null, body));
+}
+
+function render() {
+  renderShelf();
+  if (S.view === 'course' && S.courseView) renderCourse();
+  else if (cur()) {
+    // keep focus and typing when re-rendering the same lesson
+    const active = document.activeElement?.id; const note = $('#note')?.value;
+    renderLesson();
+    if (note) $('#note').value = note;
+    if (active && $('#' + active)) $('#' + active).focus();
+  } else renderWelcome();
+}
+
+/* ---------- boot ---------- */
+$('#newLesson').addEventListener('click', () => { collapseShelf(); newLesson(); });
+$('#shelfToggle').addEventListener('click', e => { const s = $('#shelf'); const open = s.dataset.collapsed === 'true'; s.dataset.collapsed = String(!open); e.currentTarget.setAttribute('aria-expanded', String(open)); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && S.current) saver.flush(S.current); });
+render();
+if (window.claude?.use) {
+  claude.use('dictation').then(d => { if (d) { S.dictation = d; wireDictation(d); render(); } });
+  claude.use('sample').then(s => { if (s) { S.sample = s; render(); } });
+  claude.use('downloads').then(d => { if (d) { S.downloads = d; render(); } });
+  store.init();
+} else store.fallback();
+})();
+</script>
